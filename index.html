@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceAware — Room Planner Prototype</title>
+<style>
+:root{--ink:#172033;--muted:#64748b;--line:#dbe3ef;--blue:#2457d6;--bg:#f4f7fb;--red:#b42318;--amber:#a15c00;--green:#16794a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#14233f;color:white;padding:18px 24px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#c9d5e8}
+main{max-width:1200px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:270px 1fr 260px;gap:16px}
+.panel,.stage{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 16px #1b2b4410}
+h2{font-size:15px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}
+button{border:0;border-radius:9px;background:var(--blue);color:white;padding:9px 11px;font-weight:600;cursor:pointer;margin:3px 2px}
+button.secondary{background:#e9eef8;color:#21314e}button.danger{background:#fff0ef;color:var(--red)}
+button:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;font-size:13px;margin:10px 0 4px}input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px}
+#room{width:100%;height:auto;display:block;background:#fbfcff;border:1px solid var(--line);border-radius:10px;touch-action:none}
+.status{padding:9px;border-radius:9px;margin:7px 0;font-size:13px;background:#edf8f1;color:var(--green)}
+.warn{background:#fff5e7;color:var(--amber)}.bad{background:#fff0ef;color:var(--red)}
+.item{padding:9px;border:1px solid var(--line);border-radius:9px;margin:7px 0;font-size:13px;cursor:pointer}
+.item.active{border-color:var(--blue);background:#f0f4ff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+footer{max-width:1200px;margin:0 auto 24px;padding:0 16px;color:var(--muted);font-size:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}.panel{order:0}.stage{order:1}}
+</style></head>
+<body>
+<header><h1>SpaceAware — Virtual Room Planner</h1><p>Initial working prototype · Furniture placement + spatial rule checks</p></header>
+<main>
+<section class="panel">
+<h2>Furniture Library</h2>
+<p class="muted">Add an item, then drag it inside the room. Select an item to edit it.</p>
+<button onclick="add('Bed')">＋ Bed</button><button onclick="add('Sofa')">＋ Sofa</button>
+<button onclick="add('Table')">＋ Table</button><button onclick="add('Wardrobe')">＋ Wardrobe</button>
+<hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
+<h2>Selected Furniture</h2><div id="selectedName" class="muted">Nothing selected</div>
+<button class="secondary" onclick="rotateSelected()">↻ Rotate 90°</button>
+<button class="danger" onclick="deleteSelected()">Delete</button>
+<label for="scale">Resize selected item</label><input id="scale" type="range" min=".7" max="1.4" step=".05" value="1" oninput="resizeSelected(this.value)">
+<p class="muted">Prototype dimensions are illustrative and expressed in scaled room units.</p>
+<button class="secondary" onclick="resetRoom()">Reset layout</button>
+</section>
+<section class="stage">
+<h2>Room Layout <span class="muted">· top-down view</span></h2>
+<canvas id="room" width="820" height="560"></canvas>
+<div class="legend"><span><i class="dot" style="background:#d9e6ff"></i>Furniture</span><span><i class="dot" style="background:#ffcf8a"></i>Door zone</span><span><i class="dot" style="background:#ef7777"></i>Violation</span><span><i class="dot" style="background:#7bc7a0"></i>Valid</span></div>
+<p class="muted">Room: 6 m × 4 m (illustrative). Door clearance zone is shown in amber at the lower-right opening.</p>
+</section>
+<aside class="panel">
+<h2>Space Validation</h2><div id="summary" class="status">Layout checks ready.</div>
+<div id="warnings"></div><hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
+<h2>Furniture in Room</h2><div id="inventory" class="muted">No furniture added.</div>
+</aside>
+</main>
+<footer>Prototype scope: 2D layout editor and rule-based checks. 3D rendering (Three.js), webcam hand tracking (MediaPipe), and GLB/glTF assets are planned integration stages.</footer>
+<script>
+const canvas=document.getElementById('room'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height,room={x:70,y:55,w:680,h:450};
+const door={x:room.x+room.w-105,y:room.y+room.h-18,w:105,h:18};
+const types={Bed:{w:150,h:95,c:'#c8d9ff'},Sofa:{w:125,h:65,c:'#d6c9f5'},Table:{w:75,h:65,c:'#c7e8d8'},Wardrobe:{w:65,h:115,c:'#f5d8b8'}};
+let objects=[],selected=null,drag=null,nextId=1;
+function add(type){const t=types[type];const o={id:nextId++,type,x:room.x+70+(objects.length%3)*145,y:room.y+65+Math.floor(objects.length/3)*130,w:t.w,h:t.h,angle:0,scale:1};objects.push(o);selected=o.id;render();}
+function center(o){return{x:o.x+o.w/2,y:o.y+o.h/2}}
+function bounds(o){let c=center(o),a=o.angle*Math.PI/180,ww=Math.abs(o.w*o.scale*Math.cos(a))+Math.abs(o.h*o.scale*Math.sin(a)),hh=Math.abs(o.w*o.scale*Math.sin(a))+Math.abs(o.h*o.scale*Math.cos(a));return{x:c.x-ww/2,y:c.y-hh/2,w:ww,h:hh}}
+function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function checks(o){let b=bounds(o),issues=[];if(b.x<room.x||b.y<room.y||b.x+b.w>room.x+room.w||b.y+b.h>room.y+room.h)issues.push('Outside room boundary');if(overlap(b,door))issues.push('Door / entry zone blocked');for(const q of objects){if(q.id!==o.id&&overlap(b,bounds(q)))issues.push('Furniture collision with '+q.type+' #'+q.id)}const clearance=18,inner={x:room.x+clearance,y:room.y+clearance,w:room.w-2*clearance,h:room.h-2*clearance};if(!overlap(b,inner)||b.x<inner.x||b.y<inner.y||b.x+b.w>inner.x+inner.w||b.y+b.h>inner.y+inner.h)issues.push('Insufficient boundary clearance');return issues}
+function drawObj(o){let c=center(o),bad=checks(o).length>0;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(o.angle*Math.PI/180);ctx.fillStyle=bad?'#f8c7c4':types[o.type].c;ctx.strokeStyle=o.id===selected?'#2457d6':(bad?'#b42318':'#59708f');ctx.lineWidth=o.id===selected?4:2;ctx.fillRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);ctx.strokeRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);ctx.fillStyle='#172033';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.type,c.x?0:0,0);ctx.restore()}
+function render(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f7f9fd';ctx.fillRect(room.x,room.y,room.w,room.h);ctx.strokeStyle='#273c5c';ctx.lineWidth=5;ctx.strokeRect(room.x,room.y,room.w,room.h);ctx.fillStyle='#ffdfb0';ctx.fillRect(door.x,door.y,door.w,door.h);ctx.fillStyle='#8a4b08';ctx.font='12px system-ui';ctx.fillText('DOOR / ENTRY',door.x+12,door.y-5);ctx.setLineDash([7,6]);ctx.strokeStyle='#e6a64d';ctx.lineWidth=2;ctx.strokeRect(room.x+18,room.y+18,room.w-36,room.h-36);ctx.setLineDash([]);objects.forEach(drawObj);ctx.fillStyle='#52647e';ctx.font='13px system-ui';ctx.fillText('6 m',room.x+room.w/2,room.y-16);ctx.save();ctx.translate(room.x-25,room.y+room.h/2);ctx.rotate(-Math.PI/2);ctx.fillText('4 m',0,0);ctx.restore();updatePanels()}
+function updatePanels(){let all=[];objects.forEach(o=>checks(o).forEach(i=>all.push(o.type+' #'+o.id+': '+i)));let s=document.getElementById('summary'),w=document.getElementById('warnings');s.className='status'+(all.length?' bad':'');s.textContent=all.length?all.length+' layout warning(s) detected.':'No rule violations detected. Layout looks valid.';w.innerHTML=all.length?all.map(x=>'<div class="status bad">'+x+'</div>').join(''):'<div class="status">No collisions, door blockage or clearance warnings.</div>';document.getElementById('inventory').innerHTML=objects.length?objects.map(o=>'<div class="item '+(o.id===selected?'active':'')+'" onclick="select('+o.id+')">'+o.type+' #'+o.id+(checks(o).length?' ⚠':' ✓')+'</div>').join(''):'No furniture added.';let q=objects.find(o=>o.id===selected);document.getElementById('selectedName').textContent=q?q.type+' #'+q.id:'Nothing selected';document.getElementById('scale').disabled=!q}
+function select(id){selected=id;render()}
+function rotateSelected(){let o=objects.find(x=>x.id===selected);if(o){o.angle=(o.angle+90)%360;render()}}
+function resizeSelected(v){let o=objects.find(x=>x.id===selected);if(o){o.scale=Number(v);render()}}
+function deleteSelected(){objects=objects.filter(x=>x.id!==selected);selected=null;render()}
+function resetRoom(){objects=[];selected=null;nextId=1;document.getElementById('scale').value=1;render()}
+function pos(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function hit(p,o){let b=bounds(o);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h}
+canvas.addEventListener('pointerdown',e=>{let p=pos(e),o=[...objects].reverse().find(x=>hit(p,x));if(o){selected=o.id;drag={id:o.id,dx:p.x-o.x,dy:p.y-o.y};canvas.setPointerCapture(e.pointerId);render()}else{selected=null;render()}});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;let p=pos(e),o=objects.find(x=>x.id===drag.id);if(o){o.x=p.x-drag.dx;o.y=p.y-drag.dy;render()}});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+render();
+</script></body></html>
