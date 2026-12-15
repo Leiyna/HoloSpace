@@ -2,80 +2,159 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SpaceAware — Room Planner Prototype</title>
+<title>HoloSpace — Virtual Room Planner</title>
 <style>
-:root{--ink:#172033;--muted:#64748b;--line:#dbe3ef;--blue:#2457d6;--bg:#f4f7fb;--red:#b42318;--amber:#a15c00;--green:#16794a}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#14233f;color:white;padding:18px 24px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#c9d5e8}
-main{max-width:1200px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:270px 1fr 260px;gap:16px}
-.panel,.stage{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 16px #1b2b4410}
-h2{font-size:15px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}
-button{border:0;border-radius:9px;background:var(--blue);color:white;padding:9px 11px;font-weight:600;cursor:pointer;margin:3px 2px}
-button.secondary{background:#e9eef8;color:#21314e}button.danger{background:#fff0ef;color:var(--red)}
-button:disabled{opacity:.4;cursor:not-allowed}
-label{display:block;font-size:13px;margin:10px 0 4px}input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px}
-#room{width:100%;height:auto;display:block;background:#fbfcff;border:1px solid var(--line);border-radius:10px;touch-action:none}
-.status{padding:9px;border-radius:9px;margin:7px 0;font-size:13px;background:#edf8f1;color:var(--green)}
-.warn{background:#fff5e7;color:var(--amber)}.bad{background:#fff0ef;color:var(--red)}
-.item{padding:9px;border:1px solid var(--line);border-radius:9px;margin:7px 0;font-size:13px;cursor:pointer}
-.item.active{border-color:var(--blue);background:#f0f4ff}
-.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-footer{max-width:1200px;margin:0 auto 24px;padding:0 16px;color:var(--muted);font-size:12px}
-@media(max-width:900px){main{grid-template-columns:1fr}.panel{order:0}.stage{order:1}}
+:root{--ink:#092327;--muted:#0b5351;--line:#00a9a5;--panel:#eef7f6;--bg:#f7fbfa;--danger:#092327}
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;font:13px/1.35 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input{font:inherit}button{cursor:pointer}svg{display:block}
+.app-header{height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#092327;color:white;border-bottom:3px solid #00a9a5}
+.brand{display:flex;align-items:center;gap:9px}.brand-mark{width:27px;height:27px;border:2px solid #00a9a5;border-radius:6px;display:grid;place-items:center}.brand-mark svg{width:17px;height:17px}.brand h1{margin:0;font-size:16px;letter-spacing:.1px}.room-meta{font-size:11px;color:#bfe7e5}.toolbar{height:44px;padding:5px 12px;display:flex;align-items:center;gap:4px;background:white;border-bottom:1px solid #c5dedd}
+.tool-group{display:flex;align-items:center;gap:3px;padding-right:8px;margin-right:4px;border-right:1px solid #d9e7e6}.tool-group:last-child{border-right:0}.tool-btn{width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#092327;display:grid;place-items:center}.tool-btn svg{width:16px;height:16px}.tool-btn:hover{background:#eef7f6}.tool-btn.active{background:#0b5351;color:white;border-color:#0b5351}.tool-btn:disabled{opacity:.35;cursor:not-allowed}.zoom-label{min-width:46px;text-align:center;font-size:11px;color:#0b5351}
+.editor{height:calc(100vh - 96px);display:grid;grid-template-columns:224px minmax(360px,1fr) 248px}.side-panel{background:white;overflow-y:auto}.left-panel{border-right:1px solid #d1e3e1}.right-panel{border-left:1px solid #d1e3e1}.panel-section{padding:12px;border-bottom:1px solid #dfeae9}.panel-heading{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#0b5351}.muted{color:#557778;font-size:11px}.workspace{min-width:0;display:flex;flex-direction:column;background:#edf4f3}.workspace-head{height:38px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:white;border-bottom:1px solid #d9e7e6}.workspace-title{font-weight:700;font-size:12px}.workspace-status{font-size:11px;color:#557778}.canvas-scroll{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:18px}.canvas-wrap{width:100%;max-width:820px;aspect-ratio:820/560;position:relative;box-shadow:0 3px 14px #0923271a;border:1px solid #bcd0ce;background:white}#room{display:block;width:100%;height:100%;touch-action:none}
+.category-label{margin:10px 0 6px;color:#557778;font-size:10px;text-transform:uppercase;letter-spacing:.06em}.furniture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.furniture-tile{height:76px;padding:5px 4px;border:1px solid #d2e3e1;border-radius:7px;background:white;color:#092327;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.furniture-tile:hover{border-color:#00a9a5;background:#f2faf9}.furniture-tile svg{width:48px;height:42px}.furniture-tile span{font-size:11px;font-weight:650}
+.inspector-empty{height:70px;border:1px dashed #bcd0ce;border-radius:7px;display:grid;place-items:center;text-align:center;color:#557778}.selected-header{display:flex;align-items:center;justify-content:space-between}.selected-name{font-size:13px;font-weight:750}.object-id{font-size:10px;color:#557778}.dimension-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.field label{display:block;margin-bottom:3px;font-size:10px;color:#557778}.field input{width:100%;height:30px;padding:5px 7px;border:1px solid #c4d9d7;border-radius:5px;background:white;color:#092327}.compact-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.compact-action{height:32px;border:1px solid #c4d9d7;border-radius:6px;background:white;color:#092327;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px}.compact-action:hover{border-color:#00a9a5;background:#eef7f6}.compact-action svg{width:13px;height:13px}.delete-action{color:#092327;border-color:#b3c9c7}.resize-control{margin-top:8px}.resize-control label{display:flex;justify-content:space-between;margin-bottom:5px;font-size:10px;color:#557778}.resize-control input{width:100%;accent-color:#0b5351}
+.validation-summary{min-height:38px;padding:8px 9px;border:1px solid #bcd0ce;border-left:3px solid #00a9a5;border-radius:6px;background:#f4faf9;font-size:11px}.validation-summary.bad{border-left-color:#092327}.warnings{margin-top:7px}.warning-item{padding:6px 7px;margin-top:5px;border:1px solid #d4e2e0;border-radius:5px;background:white;font-size:10px;color:#092327}.warning-item:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:#092327}.inventory-list{max-height:230px;overflow-y:auto}.inventory-item{height:42px;padding:6px 7px;margin-bottom:5px;border:1px solid #d4e2e0;border-radius:6px;background:white;display:flex;align-items:center;justify-content:space-between}.inventory-item.active{border-color:#00a9a5;background:#eef7f6}.inventory-item button{border:0;background:transparent;color:#092327;text-align:left;padding:0}.inventory-name{font-weight:700;font-size:11px}.inventory-meta{display:block;font-size:9px;color:#557778}.status-dot{width:7px;height:7px;border-radius:50%;background:#00a9a5}.status-dot.warning{background:#092327}.empty-inventory{padding:18px 4px;text-align:center;font-size:11px;color:#557778}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:#557778}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+@media(max-width:1050px){.editor{grid-template-columns:200px minmax(320px,1fr) 220px}.canvas-scroll{padding:10px}}
+@media(max-width:820px){body{overflow:auto;height:auto}.app-header{position:sticky;top:0}.editor{height:auto;display:grid;grid-template-columns:190px minmax(400px,1fr)}.right-panel{display:none}.workspace{min-height:520px}.left-panel{height:650px}}
 </style></head>
 <body>
-<header><h1>SpaceAware — Virtual Room Planner</h1><p>Initial working prototype · Furniture placement + spatial rule checks</p></header>
-<main>
-<section class="panel">
-<h2>Furniture Library</h2>
-<p class="muted">Add an item, then drag it inside the room. Select an item to edit it.</p>
-<button onclick="add('Bed')">＋ Bed</button><button onclick="add('Sofa')">＋ Sofa</button>
-<button onclick="add('Table')">＋ Table</button><button onclick="add('Wardrobe')">＋ Wardrobe</button>
-<hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
-<h2>Selected Furniture</h2><div id="selectedName" class="muted">Nothing selected</div>
-<button class="secondary" onclick="rotateSelected()">↻ Rotate 90°</button>
-<button class="danger" onclick="deleteSelected()">Delete</button>
-<label for="scale">Resize selected item</label><input id="scale" type="range" min=".7" max="1.4" step=".05" value="1" oninput="resizeSelected(this.value)">
-<p class="muted">Prototype dimensions are illustrative and expressed in scaled room units.</p>
-<button class="secondary" onclick="resetRoom()">Reset layout</button>
-</section>
-<section class="stage">
-<h2>Room Layout <span class="muted">· top-down view</span></h2>
-<canvas id="room" width="820" height="560"></canvas>
-<div class="legend"><span><i class="dot" style="background:#d9e6ff"></i>Furniture</span><span><i class="dot" style="background:#ffcf8a"></i>Door zone</span><span><i class="dot" style="background:#ef7777"></i>Violation</span><span><i class="dot" style="background:#7bc7a0"></i>Valid</span></div>
-<p class="muted">Room: 6 m × 4 m (illustrative). Door clearance zone is shown in amber at the lower-right opening.</p>
-</section>
-<aside class="panel">
-<h2>Space Validation</h2><div id="summary" class="status">Layout checks ready.</div>
-<div id="warnings"></div><hr style="border:0;border-top:1px solid var(--line);margin:15px 0">
-<h2>Furniture in Room</h2><div id="inventory" class="muted">No furniture added.</div>
-</aside>
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V8l8-4 8 4v12M8 20v-7h8v7M8 13h8"/></svg></div>
+    <h1>HoloSpace</h1>
+  </div>
+  <div class="room-meta">Room 01 <span>·</span> 6 m × 4 m</div>
+</header>
+<nav class="toolbar" aria-label="Design tools">
+  <div class="tool-group">
+    <button class="tool-btn active" id="selectTool" title="Select" aria-label="Select tool" onclick="setTool('select')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-7 2-3 7z"/></svg></button>
+    <button class="tool-btn" id="moveTool" title="Move" aria-label="Move tool" onclick="setTool('move')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3l3 3M22 12l-3-3m3 3l-3 3M12 22l-3-3m3 3l3-3M2 12l3-3m-3 3l3 3"/></svg></button>
+    <button class="tool-btn" id="rotateTool" title="Rotate" aria-label="Rotate tool" onclick="setTool('rotate')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 10-2 6M20 11V5m0 6h-6"/></svg></button>
+  </div>
+  <div class="tool-group">
+    <button class="tool-btn" id="undoBtn" title="Undo" aria-label="Undo" onclick="undo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7l-5 5 5 5M4 12h9a7 7 0 017 7"/></svg></button>
+    <button class="tool-btn" id="redoBtn" title="Redo" aria-label="Redo" onclick="redo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 7l5 5-5 5m5-5h-9a7 7 0 00-7 7"/></svg></button>
+  </div>
+  <div class="tool-group">
+    <button class="tool-btn" title="Zoom out" aria-label="Zoom out" onclick="zoomOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M8 11h6m2 5l5 5"/></svg></button>
+    <span class="zoom-label" id="zoomLabel">100%</span>
+    <button class="tool-btn" title="Zoom in" aria-label="Zoom in" onclick="zoomIn()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6m2 5l5 5"/></svg></button>
+  </div>
+  <div class="tool-group">
+    <button class="tool-btn" title="Reset room" aria-label="Reset room" onclick="resetRoom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1018 0 9 9 0 00-18 0M3 5v7h7"/></svg></button>
+  </div>
+</nav>
+<main class="editor">
+  <aside class="side-panel left-panel">
+    <section class="panel-section">
+      <h2 class="panel-heading">Furniture library</h2>
+      <div class="category-label">Living & bedroom</div>
+      <div class="furniture-grid">
+        <button class="furniture-tile" title="Add bed" onclick="add('Bed')"><svg viewBox="0 0 64 52" fill="none"><rect x="8" y="20" width="48" height="24" rx="3" fill="#092327"/><rect x="12" y="12" width="40" height="12" rx="5" fill="#00a9a5"/><path d="M8 44h48M12 44v5m40-5v5" stroke="#0b5351" stroke-width="3"/></svg><span>Bed</span></button>
+        <button class="furniture-tile" title="Add sofa" onclick="add('Sofa')"><svg viewBox="0 0 64 52" fill="none"><rect x="9" y="23" width="46" height="17" rx="5" fill="#0b5351"/><rect x="13" y="13" width="38" height="15" rx="5" fill="#00a9a5"/><path d="M9 27v13m46-13v13M16 40v5m32-5v5" stroke="#092327" stroke-width="3"/></svg><span>Sofa</span></button>
+      </div>
+      <div class="category-label">Tables & storage</div>
+      <div class="furniture-grid">
+        <button class="furniture-tile" title="Add table" onclick="add('Table')"><svg viewBox="0 0 64 52" fill="none"><rect x="12" y="15" width="40" height="25" rx="4" fill="#00a9a5"/><path d="M18 40v7m28-7v7M12 20h40" stroke="#092327" stroke-width="3"/></svg><span>Table</span></button>
+        <button class="furniture-tile" title="Add wardrobe" onclick="add('Wardrobe')"><svg viewBox="0 0 64 52" fill="none"><rect x="14" y="7" width="36" height="38" rx="3" fill="#092327"/><path d="M32 8v36M27 27h-3m13 0h3" stroke="#00a9a5" stroke-width="2"/></svg><span>Wardrobe</span></button>
+      </div>
+    </section>
+    <section class="panel-section">
+      <h2 class="panel-heading">Selected object</h2>
+      <div id="inspectorEmpty" class="inspector-empty">Select furniture<br>in the room</div>
+      <div id="inspector" hidden>
+        <div class="selected-header"><div><div id="selectedName" class="selected-name">Table</div><div id="objectId" class="object-id">Object 01</div></div></div>
+        <div class="dimension-row">
+          <div class="field"><label for="posX">Position X</label><input id="posX" type="number" oninput="setPosition('x',this.value)"></div>
+          <div class="field"><label for="posY">Position Y</label><input id="posY" type="number" oninput="setPosition('y',this.value)"></div>
+        </div>
+        <div class="dimension-row">
+          <div class="field"><label>Width</label><input id="sizeW" type="text" readonly></div>
+          <div class="field"><label>Height</label><input id="sizeH" type="text" readonly></div>
+        </div>
+        <div class="compact-actions">
+          <button class="compact-action" onclick="rotateSelected()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 10-2 6M20 11V5m0 6h-6"/></svg>Rotate</button>
+          <button class="compact-action" onclick="nudgeSelected(-10,0)">← Move</button>
+          <button class="compact-action delete-action" onclick="deleteSelected()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V3h8v3m-9 0l1 15h8l1-15M10 10v7m4-7v7"/></svg>Delete</button>
+        </div>
+        <div class="resize-control"><label for="scale"><span>Scale</span><span id="scaleValue">100%</span></label><input id="scale" type="range" min="0.7" max="1.4" step="0.05" value="1" oninput="resizeSelected(this.value)"></div>
+      </div>
+    </section>
+  </aside>
+  <section class="workspace">
+    <div class="workspace-head"><div class="workspace-title">Floor plan <span class="muted">· 2D view</span></div><div class="workspace-status" id="workspaceStatus">1:50 scale</div></div>
+    <div class="canvas-scroll"><div class="canvas-wrap"><canvas id="room" width="820" height="560" aria-label="2D room layout canvas"></canvas></div></div>
+  </section>
+  <aside class="side-panel right-panel">
+    <section class="panel-section">
+      <h2 class="panel-heading">Space validation</h2>
+      <div id="summary" class="validation-summary">Layout checks ready.</div>
+      <div id="warnings" class="warnings"></div>
+    </section>
+    <section class="panel-section">
+      <h2 class="panel-heading">Furniture in room</h2>
+      <div id="inventory" class="inventory-list"><div class="empty-inventory">No furniture added</div></div>
+    </section>
+  </aside>
 </main>
-<footer>Prototype scope: 2D layout editor and rule-based checks. 3D rendering (Three.js), webcam hand tracking (MediaPipe), and GLB/glTF assets are planned integration stages.</footer>
 <script>
 const canvas=document.getElementById('room'),ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height,room={x:70,y:55,w:680,h:450};
 const door={x:room.x+room.w-105,y:room.y+room.h-18,w:105,h:18};
-const types={Bed:{w:150,h:95,c:'#c8d9ff'},Sofa:{w:125,h:65,c:'#d6c9f5'},Table:{w:75,h:65,c:'#c7e8d8'},Wardrobe:{w:65,h:115,c:'#f5d8b8'}};
-let objects=[],selected=null,drag=null,nextId=1;
-function add(type){const t=types[type];const o={id:nextId++,type,x:room.x+70+(objects.length%3)*145,y:room.y+65+Math.floor(objects.length/3)*130,w:t.w,h:t.h,angle:0,scale:1};objects.push(o);selected=o.id;render();}
+const types={
+  Bed:{w:150,h:95,c:'#092327'},
+  Sofa:{w:125,h:65,c:'#0b5351'},
+  Table:{w:75,h:65,c:'#00a9a5'},
+  Wardrobe:{w:65,h:115,c:'#092327'}
+};
+let objects=[],selected=null,drag=null,nextId=1,tool='select',zoom=1;
+let undoStack=[],redoStack=[];
+
+function snapshot(){return JSON.stringify({objects,selected,nextId})}
+function pushHistory(){undoStack.push(snapshot());if(undoStack.length>50)undoStack.shift();redoStack=[];updateUndoButtons()}
+function restore(state){const data=JSON.parse(state);objects=data.objects;selected=data.selected;nextId=data.nextId;render()}
+function undo(){if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop())}
+function redo(){if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop())}
+function updateUndoButtons(){document.getElementById('undoBtn').disabled=!undoStack.length;document.getElementById('redoBtn').disabled=!redoStack.length}
+
+function add(type){pushHistory();const t=types[type];const o={id:nextId++,type,x:room.x+70+(objects.length%3)*145,y:room.y+65+Math.floor(objects.length/3)*130,w:t.w,h:t.h,angle:0,scale:1};objects.push(o);selected=o.id;render()}
 function center(o){return{x:o.x+o.w/2,y:o.y+o.h/2}}
-function bounds(o){let c=center(o),a=o.angle*Math.PI/180,ww=Math.abs(o.w*o.scale*Math.cos(a))+Math.abs(o.h*o.scale*Math.sin(a)),hh=Math.abs(o.w*o.scale*Math.sin(a))+Math.abs(o.h*o.scale*Math.cos(a));return{x:c.x-ww/2,y:c.y-hh/2,w:ww,h:hh}}
+function bounds(o){const c=center(o),a=o.angle*Math.PI/180,ww=Math.abs(o.w*o.scale*Math.cos(a))+Math.abs(o.h*o.scale*Math.sin(a)),hh=Math.abs(o.w*o.scale*Math.sin(a))+Math.abs(o.h*o.scale*Math.cos(a));return{x:c.x-ww/2,y:c.y-hh/2,w:ww,h:hh}}
 function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function checks(o){let b=bounds(o),issues=[];if(b.x<room.x||b.y<room.y||b.x+b.w>room.x+room.w||b.y+b.h>room.y+room.h)issues.push('Outside room boundary');if(overlap(b,door))issues.push('Door / entry zone blocked');for(const q of objects){if(q.id!==o.id&&overlap(b,bounds(q)))issues.push('Furniture collision with '+q.type+' #'+q.id)}const clearance=18,inner={x:room.x+clearance,y:room.y+clearance,w:room.w-2*clearance,h:room.h-2*clearance};if(!overlap(b,inner)||b.x<inner.x||b.y<inner.y||b.x+b.w>inner.x+inner.w||b.y+b.h>inner.y+inner.h)issues.push('Insufficient boundary clearance');return issues}
-function drawObj(o){let c=center(o),bad=checks(o).length>0;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(o.angle*Math.PI/180);ctx.fillStyle=bad?'#f8c7c4':types[o.type].c;ctx.strokeStyle=o.id===selected?'#2457d6':(bad?'#b42318':'#59708f');ctx.lineWidth=o.id===selected?4:2;ctx.fillRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);ctx.strokeRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);ctx.fillStyle='#172033';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.type,c.x?0:0,0);ctx.restore()}
-function render(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f7f9fd';ctx.fillRect(room.x,room.y,room.w,room.h);ctx.strokeStyle='#273c5c';ctx.lineWidth=5;ctx.strokeRect(room.x,room.y,room.w,room.h);ctx.fillStyle='#ffdfb0';ctx.fillRect(door.x,door.y,door.w,door.h);ctx.fillStyle='#8a4b08';ctx.font='12px system-ui';ctx.fillText('DOOR / ENTRY',door.x+12,door.y-5);ctx.setLineDash([7,6]);ctx.strokeStyle='#e6a64d';ctx.lineWidth=2;ctx.strokeRect(room.x+18,room.y+18,room.w-36,room.h-36);ctx.setLineDash([]);objects.forEach(drawObj);ctx.fillStyle='#52647e';ctx.font='13px system-ui';ctx.fillText('6 m',room.x+room.w/2,room.y-16);ctx.save();ctx.translate(room.x-25,room.y+room.h/2);ctx.rotate(-Math.PI/2);ctx.fillText('4 m',0,0);ctx.restore();updatePanels()}
-function updatePanels(){let all=[];objects.forEach(o=>checks(o).forEach(i=>all.push(o.type+' #'+o.id+': '+i)));let s=document.getElementById('summary'),w=document.getElementById('warnings');s.className='status'+(all.length?' bad':'');s.textContent=all.length?all.length+' layout warning(s) detected.':'No rule violations detected. Layout looks valid.';w.innerHTML=all.length?all.map(x=>'<div class="status bad">'+x+'</div>').join(''):'<div class="status">No collisions, door blockage or clearance warnings.</div>';document.getElementById('inventory').innerHTML=objects.length?objects.map(o=>'<div class="item '+(o.id===selected?'active':'')+'" onclick="select('+o.id+')">'+o.type+' #'+o.id+(checks(o).length?' ⚠':' ✓')+'</div>').join(''):'No furniture added.';let q=objects.find(o=>o.id===selected);document.getElementById('selectedName').textContent=q?q.type+' #'+q.id:'Nothing selected';document.getElementById('scale').disabled=!q}
+function checks(o){const b=bounds(o),issues=[];if(b.x<room.x||b.y<room.y||b.x+b.w>room.x+room.w||b.y+b.h>room.y+room.h)issues.push('Outside room boundary');if(overlap(b,door))issues.push('Door or entry zone blocked');for(const q of objects){if(q.id!==o.id&&overlap(b,bounds(q)))issues.push('Collides with '+q.type+' #'+q.id)}const clearance=18,inner={x:room.x+clearance,y:room.y+clearance,w:room.w-2*clearance,h:room.h-2*clearance};if(!overlap(b,inner)||b.x<inner.x||b.y<inner.y||b.x+b.w>inner.x+inner.w||b.y+b.h>inner.y+inner.h)issues.push('Insufficient boundary clearance');return issues}
+
+function drawGrid(){ctx.fillStyle='#eef7f6';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f9fcfb';ctx.fillRect(room.x,room.y,room.w,room.h);ctx.lineWidth=1;ctx.strokeStyle='#dceae8';for(let x=room.x;x<=room.x+room.w;x+=20){ctx.beginPath();ctx.moveTo(x,room.y);ctx.lineTo(x,room.y+room.h);ctx.stroke()}for(let y=room.y;y<=room.y+room.h;y+=20){ctx.beginPath();ctx.moveTo(room.x,y);ctx.lineTo(room.x+room.w,y);ctx.stroke()}ctx.strokeStyle='#c4d8d6';ctx.lineWidth=1;for(let x=room.x;x<=room.x+room.w;x+=100){ctx.beginPath();ctx.moveTo(x,room.y);ctx.lineTo(x,room.y+room.h);ctx.stroke()}for(let y=room.y;y<=room.y+room.h;y+=100){ctx.beginPath();ctx.moveTo(room.x,y);ctx.lineTo(room.x+room.w,y);ctx.stroke()}}
+
+function drawFurniture(o){const c=center(o),bad=checks(o).length>0;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(o.angle*Math.PI/180);ctx.fillStyle=bad?'#092327':types[o.type].c;ctx.strokeStyle=o.id===selected?'#00a9a5':(bad?'#092327':'#0b5351');ctx.lineWidth=o.id===selected?3:1.5;ctx.fillRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);ctx.strokeRect(-o.w*o.scale/2,-o.h*o.scale/2,o.w*o.scale,o.h*o.scale);
+  ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=1;
+  if(o.type==='Bed'){ctx.beginPath();ctx.moveTo(-o.w*o.scale/2,-o.h*o.scale*.12);ctx.lineTo(o.w*o.scale/2,-o.h*o.scale*.12);ctx.stroke();ctx.fillStyle='#eef7f6';ctx.fillRect(-o.w*o.scale*.32,-o.h*o.scale*.38,o.w*o.scale*.24,o.h*o.scale*.17);ctx.fillRect(o.w*o.scale*.08,-o.h*o.scale*.38,o.w*o.scale*.24,o.h*o.scale*.17)}
+  if(o.type==='Sofa'){ctx.beginPath();ctx.moveTo(-o.w*o.scale*.35,-o.h*o.scale*.12);ctx.lineTo(o.w*o.scale*.35,-o.h*o.scale*.12);ctx.stroke();ctx.fillRect(-o.w*o.scale*.42,-o.h*o.scale*.38,o.w*o.scale*.84,o.h*o.scale*.2)}
+  if(o.type==='Table'){ctx.beginPath();ctx.arc(0,0,Math.min(o.w,o.h)*o.scale*.18,0,Math.PI*2);ctx.stroke()}
+  if(o.type==='Wardrobe'){ctx.beginPath();ctx.moveTo(0,-o.h*o.scale/2);ctx.lineTo(0,o.h*o.scale/2);ctx.moveTo(-5,0);ctx.lineTo(-1,0);ctx.moveTo(5,0);ctx.lineTo(1,0);ctx.stroke()}
+  ctx.fillStyle='white';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.type,0,o.h*o.scale*.5+16);ctx.restore();
+  if(o.id===selected){const b=bounds(o);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#00a9a5';ctx.lineWidth=1;ctx.strokeRect(b.x-6,b.y-6,b.w+12,b.h+12);ctx.setLineDash([]);ctx.fillStyle='#ffffff';ctx.strokeStyle='#092327';ctx.lineWidth=1;[[b.x-6,b.y-6],[b.x+b.w+6,b.y-6],[b.x-6,b.y+b.h+6],[b.x+b.w+6,b.y+b.h+6]].forEach(p=>{ctx.beginPath();ctx.rect(p[0]-3,p[1]-3,6,6);ctx.fill();ctx.stroke()});ctx.restore()}}
+
+function render(){drawGrid();ctx.strokeStyle='#092327';ctx.lineWidth=5;ctx.strokeRect(room.x,room.y,room.w,room.h);ctx.fillStyle='#000';ctx.fillRect(door.x,door.y,door.w,door.h);ctx.fillStyle='#fff';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('DOOR',door.x+36,door.y+12);ctx.setLineDash([7,6]);ctx.strokeStyle='#0b5351';ctx.lineWidth=1.5;ctx.strokeRect(room.x+18,room.y+18,room.w-36,room.h-36);ctx.setLineDash([]);objects.forEach(drawFurniture);ctx.fillStyle='#557778';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('6 m',room.x+room.w/2,room.y-12);ctx.save();ctx.translate(room.x-18,room.y+room.h/2);ctx.rotate(-Math.PI/2);ctx.fillText('4 m',0,0);ctx.restore();updatePanels()}
+
+function updatePanels(){const all=[];objects.forEach(o=>checks(o).forEach(i=>all.push(o.type+' #'+o.id+': '+i)));const summary=document.getElementById('summary'),warnings=document.getElementById('warnings');summary.className='validation-summary'+(all.length?' bad':'');summary.textContent=all.length?all.length+' layout issue'+(all.length===1?'':'s'):'Layout valid';warnings.innerHTML=all.length?all.map(x=>'<div class="warning-item">'+x+'</div>').join(''):'<div class="warning-item">No collisions or clearance issues</div>';document.getElementById('inventory').innerHTML=objects.length?objects.map(o=>{const bad=checks(o).length>0;return '<div class="inventory-item '+(o.id===selected?'active':'')+'"><button onclick="select('+o.id+')"><span class="inventory-name">'+o.type+' #'+o.id+'</span><span class="inventory-meta">'+Math.round(o.w*o.scale)+' × '+Math.round(o.h*o.scale)+' u</span></button><span class="status-dot '+(bad?'warning':'')+'" title="'+(bad?'Issue':'Valid')+'"></span></div>'}).join(''):'<div class="empty-inventory">No furniture added</div>';const q=objects.find(o=>o.id===selected),empty=document.getElementById('inspectorEmpty'),inspector=document.getElementById('inspector');if(q){empty.hidden=true;inspector.hidden=false;document.getElementById('selectedName').textContent=q.type;document.getElementById('objectId').textContent='Object '+String(q.id).padStart(2,'0');document.getElementById('posX').value=Math.round(q.x);document.getElementById('posY').value=Math.round(q.y);document.getElementById('sizeW').value=Math.round(q.w*q.scale)+' u';document.getElementById('sizeH').value=Math.round(q.h*q.scale)+' u';document.getElementById('scale').value=q.scale;document.getElementById('scaleValue').textContent=Math.round(q.scale*100)+'%'}else{empty.hidden=false;inspector.hidden=true}updateUndoButtons()}
+
 function select(id){selected=id;render()}
-function rotateSelected(){let o=objects.find(x=>x.id===selected);if(o){o.angle=(o.angle+90)%360;render()}}
-function resizeSelected(v){let o=objects.find(x=>x.id===selected);if(o){o.scale=Number(v);render()}}
-function deleteSelected(){objects=objects.filter(x=>x.id!==selected);selected=null;render()}
-function resetRoom(){objects=[];selected=null;nextId=1;document.getElementById('scale').value=1;render()}
-function pos(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-function hit(p,o){let b=bounds(o);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h}
-canvas.addEventListener('pointerdown',e=>{let p=pos(e),o=[...objects].reverse().find(x=>hit(p,x));if(o){selected=o.id;drag={id:o.id,dx:p.x-o.x,dy:p.y-o.y};canvas.setPointerCapture(e.pointerId);render()}else{selected=null;render()}});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;let p=pos(e),o=objects.find(x=>x.id===drag.id);if(o){o.x=p.x-drag.dx;o.y=p.y-drag.dy;render()}});
-canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+function setTool(next){tool=next;['select','move','rotate'].forEach(name=>document.getElementById(name+'Tool').classList.toggle('active',name===tool));canvas.style.cursor=tool==='move'?'move':tool==='rotate'?'alias':'default'}
+function rotateSelected(){pushHistory();const o=objects.find(x=>x.id===selected);if(o){o.angle=(o.angle+90)%360;render()}}
+function resizeSelected(v){const o=objects.find(x=>x.id===selected);if(o){o.scale=Number(v);render()}}
+function setPosition(axis,value){const o=objects.find(x=>x.id===selected);if(o){o[axis=== 'x'?'x':'y']=Number(value)||0;render()}}
+function nudgeSelected(dx,dy){pushHistory();const o=objects.find(x=>x.id===selected);if(o){o.x+=dx;o.y+=dy;render()}}
+function deleteSelected(){if(selected===null)return;pushHistory();objects=objects.filter(x=>x.id!==selected);selected=null;render()}
+function resetRoom(){pushHistory();objects=[];selected=null;nextId=1;zoom=1;document.querySelector('.canvas-wrap').style.width='100%';document.querySelector('.canvas-wrap').style.maxWidth='820px';document.getElementById('zoomLabel').textContent='100%';render()}
+
+function zoomIn(){zoom=Math.min(1.5,zoom+.1);applyZoom()}function zoomOut(){zoom=Math.max(.7,zoom-.1);applyZoom()}function applyZoom(){const wrap=document.querySelector('.canvas-wrap');wrap.style.width=zoom===1?'100%':Math.round(zoom*100)+'%';wrap.style.maxWidth=zoom>1?Math.round(820*zoom)+'px':'820px';document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';document.getElementById('workspaceStatus').textContent=Math.round(zoom*100)+'% zoom'}
+
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function hit(p,o){const b=bounds(o);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h}
+canvas.addEventListener('pointerdown',e=>{const p=pos(e),o=[...objects].reverse().find(x=>hit(p,x));if(o){selected=o.id;if(tool==='rotate'){pushHistory();o.angle=(o.angle+90)%360;render();return}pushHistory();drag={id:o.id,dx:p.x-o.x,dy:p.y-o.y};canvas.setPointerCapture(e.pointerId);render()}else{selected=null;render()}});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e),o=objects.find(x=>x.id===drag.id);if(o){o.x=p.x-drag.dx;o.y=p.y-drag.dy;render()}});
+canvas.addEventListener('pointerup',()=>{drag=null});canvas.addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}if(e.key==='Delete')deleteSelected()});
 render();
 </script></body></html>
